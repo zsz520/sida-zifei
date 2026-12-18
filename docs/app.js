@@ -273,7 +273,8 @@
     }
     if (v.kind === 'local' && v.cities && v.cities.length) {
       sub.appendChild(el('span', 'sep', '·'));
-      sub.appendChild(el('span', null, '适用 ' + v.cities.length + ' 个地市'));
+      const allProv = v.cities.length === 1 && v.cities[0] === '0';
+      sub.appendChild(el('span', null, allProv ? '全省通用' : '适用 ' + v.cities.length + ' 个地市'));
     }
     main.appendChild(sub);
     card.appendChild(main);
