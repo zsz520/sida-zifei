@@ -1000,9 +1000,10 @@
     h.appendChild(document.createTextNode((op.n || '') + ' 资费数据接入中'));
     box.appendChild(h);
     box.appendChild(el('p', null, '该运营商的资费数据正在整理接入，上线后会自动出现在这里。当前可以先查看已收录运营商的资费信息。'));
-    const btn = el('button', 'btn-export', '查看中国联通资费');
+    const firstOp = S.operators.find((o) => o.available) || { c: 'cu', n: '中国联通' };
+    const btn = el('button', 'btn-export', '查看' + (firstOp.n || '已收录运营商') + '资费');
     btn.type = 'button';
-    btn.addEventListener('click', () => applyOperator('cu'));
+    btn.addEventListener('click', () => applyOperator(firstOp.c));
     box.appendChild(btn);
     sec.appendChild(box);
     $('#topMeta').textContent = '';
@@ -1077,6 +1078,12 @@
     }
     S.globalMeta = gm;
     S.operators = gm.operators || [];
+    const availOps = S.operators.filter((o) => o.available).map((o) => o.n);
+    const pendingOps = S.operators.filter((o) => !o.available).map((o) => o.n);
+    const footOps = $('#footOps');
+    if (footOps && availOps.length) {
+      footOps.textContent = '当前已收录 ' + availOps.join('、') + (pendingOps.length ? '，' + pendingOps.join('、') + ' 陆续接入' : '');
+    }
     S.favs = loadFavs();
     S.today = (() => {
       const d = new Date();

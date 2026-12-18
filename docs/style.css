@@ -2,7 +2,7 @@
   --brand: #e60027;
   --brand-dark: #b8001f;
   --brand-soft: #fff0f2;
-  --brand-border: var(--brand-border);
+  --brand-border: #f0b3bd;
   --brand-glow: rgba(230, 0, 39, .10);
   --grad-1: #d6001c;
   --grad-2: #e60027;
@@ -27,7 +27,7 @@
 /* ---------- 运营商主题色：body[data-op] 由脚本切换 ---------- */
 body[data-op="cu"] {
   --brand: #e60027; --brand-dark: #b8001f; --brand-soft: #fff0f2;
-  --brand-border: var(--brand-border); --brand-glow: rgba(230, 0, 39, .10);
+  --brand-border: #f0b3bd; --brand-glow: rgba(230, 0, 39, .10);
   --grad-1: #d6001c; --grad-2: #e60027; --grad-3: #ff5a36;
 }
 body[data-op="cm"] {
