@@ -207,6 +207,25 @@ for i, r in prev_catalog.items():
     archive[i] = list(r[:7]) + [prev_date, today]
     gone_today.append(i)
 
+# 官方明确标注停售/下线的资费（部分来源提供 raw/stopped.json，如中国广电 stateFlag != 1）
+# 记录结构同归档行：[id,name,fee,unit,start,mask,cats,lastSeen,goneAt]；在售的忽略
+stopped_file = f"{RAW}/stopped.json"
+if os.path.exists(stopped_file):
+    try:
+        stopped_rows = json.load(open(stopped_file, encoding="utf-8")).get("rows", [])
+    except Exception as e:
+        print("bad stopped.json", e)
+        stopped_rows = []
+    n_stopped = 0
+    for r in stopped_rows:
+        if not r or not r[0] or r[0] in cur_ids:
+            continue
+        if r[0] not in archive:
+            n_stopped += 1
+            gone_today.append(r[0])
+        archive[r[0]] = list(r[:9])   # 以官方停售记录为准（含官方下线日期）
+    print("stopped.json merged", len(stopped_rows), "new archived", n_stopped)
+
 archive_rows = sorted(archive.values(), key=lambda r: (r[8] or "", r[4] or ""), reverse=True)
 json.dump({"updatedAt": data_date, "rows": archive_rows}, open(f"{OUT}/archive.json", "w", encoding="utf-8"),
           ensure_ascii=False, separators=(",", ":"))

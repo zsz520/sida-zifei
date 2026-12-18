@@ -2,6 +2,7 @@
 raw/
 raw_cm/
 raw_ct/
+raw_gb/
 scripts/node_modules/
 node_modules/
 __pycache__/

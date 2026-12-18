@@ -58,11 +58,16 @@ jobs:
           node scripts/crawl_ct.js raw_ct
           python scripts/build_ct_raw.py raw_ct
 
+      - name: 抓取中国广电
+        continue-on-error: true
+        run: node scripts/crawl_gb.js --raw raw_gb
+
       - name: 构建站点数据
         run: |
           python scripts/build_data.py raw docs/data cu
           if [ -f raw_cm/DONE ]; then python scripts/build_data.py raw_cm docs/data cm; fi
           if [ -f raw_ct/DONE ]; then python scripts/build_data.py raw_ct docs/data ct; fi
+          if [ -f raw_gb/DONE ]; then python scripts/build_data.py raw_gb docs/data gb; fi
 
       - name: 提交数据更新
         run: |
