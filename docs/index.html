@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>中国联通资费专区 · 全国资费数据归档</title>
-<meta name="description" content="中国联通资费专区全量数据整理：31 省 341 地市资费包，自动标注最新上线与 0 元资费。">
+<title>四大运营商资费汇总 · 资费归档站</title>
+<meta name="description" content="汇总四大运营商主要资费信息，自动标注最新上线与 0 元资费；已下架的历史资费归档保留、不删除。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,10 +12,10 @@
 <header class="topbar">
   <div class="wrap topbar-inner">
     <div class="brand">
-      <div class="logo" aria-hidden="true">10010</div>
+      <div class="logo" aria-hidden="true">资费</div>
       <div>
-        <h1>中国联通资费专区</h1>
-        <p class="sub">全国资费数据归档 · 自动标注「最新上线」与「0元资费」</p>
+        <h1>四大运营商资费汇总</h1>
+        <p class="sub">主要资费信息归档 · 自动标注「最新上线」与「0元资费」· 历史资费只归档不删除</p>
       </div>
     </div>
     <div class="topbar-meta" id="topMeta"></div>
@@ -31,6 +31,8 @@
     <button class="tab" data-tab="free" role="tab">0元资费</button>
     <button class="tab" data-tab="region" role="tab">按地区浏览</button>
     <button class="tab" data-tab="search" role="tab">全部目录</button>
+    <button class="tab" data-tab="archive" role="tab">已下架归档</button>
+    <button class="tab" data-tab="fav" role="tab">我的收藏</button>
   </nav>
 
   <!-- 最新上线 -->
@@ -43,6 +45,7 @@
           <button class="chip" data-days="90">近 90 天</button>
         </div>
         <input class="search" id="recent-q" type="search" placeholder="筛选名称关键词…" autocomplete="off">
+        <button class="btn-export" id="recent-export" type="button">导出 CSV</button>
       </div>
       <div class="filter-row">
         <select id="recent-prov" class="select"><option value="">全部省份</option></select>
@@ -67,6 +70,7 @@
       <div class="filter-row">
         <input class="search" id="free-q" type="search" placeholder="筛选 0 元资费名称关键词…" autocomplete="off">
         <label class="check"><input type="checkbox" id="free-new"> 只看最新上线</label>
+        <button class="btn-export" id="free-export" type="button">导出 CSV</button>
       </div>
       <div class="filter-row">
         <select id="free-prov" class="select"><option value="">全部省份</option></select>
@@ -101,6 +105,7 @@
           <option value="priceDesc">资费从高到低</option>
           <option value="name">名称排序</option>
         </select>
+        <button class="btn-export" id="region-export" type="button">导出 CSV</button>
       </div>
       <div class="filter-row">
         <div class="chipgroup" id="region-sl"></div>
@@ -125,7 +130,8 @@
   <section class="panel" id="panel-search" hidden>
     <div class="filters">
       <div class="filter-row">
-        <input class="search search-lg" id="cat-q" type="search" placeholder="搜索全部资费（名称、编号、关键词）…" autocomplete="off">
+        <input class="search search-lg" id="cat-q" type="search" placeholder="搜索全部在售资费（名称、关键词）…" autocomplete="off">
+        <button class="btn-export" id="cat-export" type="button">导出 CSV</button>
       </div>
       <div class="filter-row">
         <select id="cat-prov" class="select"><option value="">全部省份</option></select>
@@ -152,11 +158,46 @@
     <div class="more-wrap"><button class="btn-more" id="cat-more" hidden>加载更多</button></div>
   </section>
 
+  <!-- 已下架归档 -->
+  <section class="panel" id="panel-archive" hidden>
+    <div class="filters">
+      <div class="filter-row">
+        <input class="search" id="arch-q" type="search" placeholder="筛选已归档资费名称关键词…" autocomplete="off">
+        <button class="btn-export" id="arch-export" type="button">导出 CSV</button>
+      </div>
+      <div class="filter-row">
+        <select id="arch-prov" class="select"><option value="">全部省份</option></select>
+        <select id="arch-fl" class="select"><option value="">全部大类</option></select>
+        <select id="arch-sort" class="select">
+          <option value="gone">最新下架优先</option>
+          <option value="start">上线日期优先</option>
+          <option value="name">名称排序</option>
+        </select>
+      </div>
+    </div>
+    <div class="result-info" id="arch-info"></div>
+    <div class="list" id="arch-list"></div>
+    <div class="more-wrap"><button class="btn-more" id="arch-more" hidden>加载更多</button></div>
+  </section>
+
+  <!-- 我的收藏 -->
+  <section class="panel" id="panel-fav" hidden>
+    <div class="filters">
+      <div class="filter-row">
+        <input class="search" id="fav-q" type="search" placeholder="在收藏中筛选…" autocomplete="off">
+        <button class="btn-export" id="fav-export" type="button">导出 CSV</button>
+      </div>
+    </div>
+    <div class="result-info" id="fav-info"></div>
+    <div class="list" id="fav-list"></div>
+    <div class="more-wrap"><button class="btn-more" id="fav-more" hidden>加载更多</button></div>
+  </section>
+
 </main>
 
 <footer class="footer">
   <div class="wrap">
-    <p>数据来源：中国联通资费专区公开页面（imgxx.client.10010.com/zifeizhuanquwt）。本站为公开资费信息的整理归档，资费详情以中国联通官方办理页面为准。</p>
+    <p>本站汇总四大运营商主要资费信息，当前已收录中国联通全量资费数据，其余运营商持续补充中。页面内容为公开资费信息的整理归档，资费政策以各运营商官方办理页面为准。</p>
     <p id="footMeta"></p>
   </div>
 </footer>
@@ -166,6 +207,7 @@
   <div class="modal-mask" data-close="1"></div>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <button class="modal-x" type="button" data-close="1" aria-label="关闭">×</button>
+    <button class="modal-fav" id="modal-fav" type="button">☆ 收藏</button>
     <div class="modal-head">
       <div class="modal-tags" id="modal-tags"></div>
       <h2 id="modal-title"></h2>

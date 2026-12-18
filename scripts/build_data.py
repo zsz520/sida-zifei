@@ -1,5 +1,12 @@
-"""raw 抓取结果 -> docs/data 站点数据"""
-import json, glob, os, sys, re, time, shutil
+"""raw 抓取结果 -> docs/data 站点数据
+
+同时负责「历史归档」：
+  - 读取上一次的 docs/data/catalog.json / archive.json / d/*.json
+  - 本次在售目录里消失的资费 → 写入 archive.json（标注 lastSeen / goneAt），详情继续保留
+  - 曾经归档但重新出现的资费 → 从归档移回在售目录
+  - 归档数据只增不删
+"""
+import json, glob, os, sys, re, time
 from datetime import datetime, timedelta
 from collections import defaultdict
 
@@ -15,13 +22,25 @@ FIELDS = ["reportNo", "name", "codeType", "feesStandard", "feeUnit", "otherFees"
           "commonData", "dataUnit", "sms", "orientTraffic", "orientTrafficUnit", "iptv", "broadBand",
           "equityCoupon", "serviceContent", "useScope", "validPeriod", "onlinePeriod", "saleChnl",
           "unsubscribe", "startDate", "endDate", "contractDuty", "otherDesc"]
-IDX = {f: i for i, f in enumerate(FIELDS)}
 
 provinces = json.load(open(f"{RAW}/provinces_cities.json", encoding="utf-8"))
 levels = json.load(open(f"{RAW}/levels.json", encoding="utf-8"))
 prov_index = {p["provCode"]: i for i, p in enumerate(provinces)}
-prov_name = {p["provCode"]: p["provName"] for p in provinces}
-city_name = {p["provCode"]: {c["cityCode"]: c["cityName"] for c in p["cities"]} for p in provinces}
+
+# ---------- 读取上一次发布的数据（用于归档比对，必须在覆盖前读取） ----------
+try:
+    prev_catalog = {r[0]: r for r in json.load(open(f"{OUT}/catalog.json", encoding="utf-8"))["rows"]}
+except Exception:
+    prev_catalog = {}
+try:
+    prev_meta = json.load(open(f"{OUT}/meta.json", encoding="utf-8"))
+except Exception:
+    prev_meta = {}
+try:
+    prev_archive = {r[0]: r for r in json.load(open(f"{OUT}/archive.json", encoding="utf-8"))["rows"]}
+except Exception:
+    prev_archive = {}
+print("prev catalog", len(prev_catalog), "prev archive", len(prev_archive))
 
 # ---------- 详情 ----------
 details = {}
@@ -64,15 +83,14 @@ for f in sorted(glob.glob(f"{RAW}/lists/*.json")):
         for it in row["list"]:
             entries += 1
             iid = it["id"]
+            k = (iid, fl, sl)
             if is_nation:
-                k = (iid, fl, sl)
                 e = nation.get(k)
                 if e is None:
                     nation[k] = {"mask": 1 << bi, "name": it.get("name", "")}
                 else:
                     e["mask"] |= 1 << bi
             else:
-                k = (iid, fl, sl)
                 e = local[pc].get(k)
                 if e is None:
                     local[pc][k] = {"cities": {d["cityCode"]}, "name": it.get("name", "")}
@@ -80,7 +98,7 @@ for f in sorted(glob.glob(f"{RAW}/lists/*.json")):
                     e["cities"].add(d["cityCode"])
 print("list entries", entries, "nation rows", len(nation), "local rows", sum(len(v) for v in local.values()))
 
-# ---------- 明细字段 ----------
+
 def core(iid, fallback_name):
     d = details.get(iid)
     if d:
@@ -116,17 +134,7 @@ for p in provinces:
         json.dump({"c": pc, "n": p["provName"], "rows": rows}, fp, ensure_ascii=False, separators=(",", ":"))
 print("province files", len(provinces), "local rows", sum(len(v) for v in local.values()))
 
-# ---------- 详情分片 ----------
-shards = defaultdict(dict)
-for iid, d in details.items():
-    shards[iid[:2]][iid] = detail_row(d)
-for k, sh in shards.items():
-    with open(f"{OUT}/d/{k}.json", "w", encoding="utf-8") as fp:
-        json.dump(sh, fp, ensure_ascii=False, separators=(",", ":"))
-print("detail shards", len(shards))
-
-# ---------- 聚合索引（全国/本省合并） ----------
-# id -> {"mask": 省位掩码, "cats": set("fl|sl"), "name": ...}
+# ---------- 聚合索引（在售：全国 + 本省） ----------
 agg = {}
 
 
@@ -145,9 +153,10 @@ for pc, rows in local.items():
     for (iid, fl, sl), e in rows.items():
         add_agg(iid, bit, fl, sl, e["name"])
 
-data_date = datetime.now().strftime("%Y-%m-%d")
-cutoff = (datetime.now() - timedelta(days=NEW_DAYS)).strftime("%Y%m%d")
-today = datetime.now().strftime("%Y%m%d")
+today_dt = datetime.now()
+data_date = today_dt.strftime("%Y-%m-%d")
+today = today_dt.strftime("%Y%m%d")
+cutoff = (today_dt - timedelta(days=NEW_DAYS)).strftime("%Y%m%d")
 
 
 def agg_row(iid, e):
@@ -170,6 +179,58 @@ for iid, e in agg.items():
 recent_rows.sort(key=lambda r: (r[4] or ""), reverse=True)
 all_rows.sort(key=lambda r: (r[4] or ""), reverse=True)
 free_rows.sort(key=lambda r: (r[4] or ""), reverse=True)
+
+# ---------- 历史归档：官方列表消失的资费不删除，标注后归档 ----------
+cur_ids = set(agg.keys())
+archive = dict(prev_archive)
+reappeared = [i for i in archive if i in cur_ids]
+for i in reappeared:
+    del archive[i]
+
+prev_date = prev_meta.get("dataDate") or ""
+gone_today = []
+for i, r in prev_catalog.items():
+    if i in cur_ids or i in archive:
+        continue
+    # 上一次在售、这一次消失：保留上一次的展示字段，追加 [lastSeen, goneAt]
+    archive[i] = list(r[:7]) + [prev_date, today]
+    gone_today.append(i)
+
+archive_rows = sorted(archive.values(), key=lambda r: (r[8] or "", r[4] or ""), reverse=True)
+json.dump({"updatedAt": data_date, "rows": archive_rows}, open(f"{OUT}/archive.json", "w", encoding="utf-8"),
+          ensure_ascii=False, separators=(",", ":"))
+print("archive total", len(archive_rows), "goneToday", len(gone_today), "reappeared", len(reappeared))
+
+# 归档条目的详情：本次抓取里没有的，从旧的详情分片中找回（归档不删除）
+need = defaultdict(list)
+for i in archive:
+    if i not in details:
+        need[i[:2]].append(i)
+for pref, ids in need.items():
+    pf = f"{OUT}/d/{pref}.json"
+    if os.path.exists(pf):
+        try:
+            old = json.load(open(pf, encoding="utf-8"))
+        except Exception:
+            old = {}
+        for i in ids:
+            if i in old and isinstance(old[i], list):
+                details[i] = dict(zip(FIELDS, old[i]))
+print("details after archive merge", len(details))
+
+# ---------- 详情分片 ----------
+shards = defaultdict(dict)
+for iid, d in details.items():
+    shards[iid[:2]][iid] = detail_row(d)
+for k, sh in shards.items():
+    with open(f"{OUT}/d/{k}.json", "w", encoding="utf-8") as fp:
+        json.dump(sh, fp, ensure_ascii=False, separators=(",", ":"))
+for f in glob.glob(f"{OUT}/d/*.json"):
+    if os.path.basename(f)[:-5] not in shards:
+        os.remove(f)
+print("detail shards", len(shards))
+
+# ---------- 聚合索引输出 ----------
 json.dump({"days": NEW_DAYS, "date": data_date, "rows": recent_rows}, open(f"{OUT}/recent.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 json.dump({"rows": free_rows}, open(f"{OUT}/free.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 json.dump({"rows": all_rows}, open(f"{OUT}/catalog.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
@@ -190,6 +251,9 @@ meta = {
         "zero": len(free_rows),
         "new": len(recent_rows),
         "detailItems": len(details),
+        "archived": len(archive_rows),
+        "goneToday": len(gone_today),
+        "reappeared": len(reappeared),
     },
     "levels": [{"c": lv["firstLevel"], "n": lv["firstLevelName"],
                 "subs": [{"c": s["secondLevel"], "n": s["secondLevelName"]} for s in lv["secondLevels"]]} for lv in levels],

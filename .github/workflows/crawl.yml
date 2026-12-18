@@ -2,8 +2,8 @@ name: 每日更新资费数据
 
 on:
   schedule:
-    # 每天 UTC 20:40 = 北京时间 04:40 运行
-    - cron: "40 20 * * *"
+    # 每天 UTC 01:00 = 北京时间 09:00 运行
+    - cron: "0 1 * * *"
   workflow_dispatch: {}
 
 permissions:
