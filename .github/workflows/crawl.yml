@@ -33,7 +33,7 @@ jobs:
         run: python scripts/crawl.py --raw raw
 
       - name: 构建站点数据
-        run: python scripts/build_data.py raw docs/data
+        run: python scripts/build_data.py raw docs/data cu
 
       - name: 提交数据更新
         run: |
