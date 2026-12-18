@@ -174,6 +174,7 @@ async function main() {
   RAW = path.resolve(RAW);
   fs.mkdirSync(path.join(RAW, 'lists'), { recursive: true });
   fs.mkdirSync(path.join(RAW, 'details'), { recursive: true });
+  try { fs.unlinkSync(path.join(RAW, 'DONE')); } catch (e) { /* 无旧标记 */ }
 
   const areasRes = await post('/busi/qryAreaList', { channelId: CHANNEL_AREA }, false);
   const allAreas = (areasRes && areasRes.regionalList) || [];

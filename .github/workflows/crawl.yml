@@ -36,6 +36,7 @@ jobs:
         run: pip install httpx
 
       - name: 抓取中国联通
+        continue-on-error: true
         run: python scripts/crawl.py --raw raw
 
       - name: 安装抓取依赖
@@ -65,7 +66,7 @@ jobs:
 
       - name: 构建站点数据
         run: |
-          python scripts/build_data.py raw docs/data cu
+          if [ -f raw/DONE ]; then python scripts/build_data.py raw docs/data cu; else echo "联通抓取未完成，跳过构建，保留已发布数据"; fi
           if [ -f raw_cm/DONE ]; then python scripts/build_data.py raw_cm docs/data cm; fi
           if [ -f raw_ct/DONE ]; then python scripts/build_data.py raw_ct docs/data ct; fi
           if [ -f raw_gb/DONE ]; then python scripts/build_data.py raw_gb docs/data gb; fi

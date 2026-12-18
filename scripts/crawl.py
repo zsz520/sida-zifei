@@ -38,7 +38,7 @@ COMMON = {"duanlianjieabc": "", "channelCode": "", "serviceType": "", "saleChann
 
 
 def make_client():
-    return httpx.Client(timeout=30, headers=HEADERS,
+    return httpx.Client(timeout=45, headers=HEADERS,
                         limits=httpx.Limits(max_connections=8, max_keepalive_connections=8))
 
 
@@ -70,7 +70,7 @@ def call(path, data=None, retries=3):
             last = f"HTTP {r.status_code}"
         except Exception as e:  # noqa: BLE001
             last = repr(e)
-        time.sleep(0.8 * (i + 1))
+        time.sleep(1.0 * (i + 1))
     return {"code": "ERR", "msg": str(last), "data": None}
 
 
@@ -79,7 +79,8 @@ def call(path, data=None, retries=3):
 # --------------------------------------------------------------------------- #
 def fetch_meta(raw):
     os.makedirs(raw, exist_ok=True)
-    idx = call("indexData", {"provinceId": "", "cityId": ""})
+    # 联通接口偶发读超时，入口元数据多给几次重试
+    idx = call("indexData", {"provinceId": "", "cityId": ""}, retries=6)
     if idx.get("code") != "0000":
         raise SystemExit(f"indexData 失败: {idx}")
     levels = idx["data"]["levelList"]
@@ -284,6 +285,10 @@ def main():
     ap.add_argument("--no-validate", action="store_true")
     args = ap.parse_args()
 
+    done_file = os.path.join(args.raw, "DONE")
+    if os.path.exists(done_file):
+        os.remove(done_file)   # 先清掉旧标记，抓取完整结束才会重新写入
+
     levels, provinces = fetch_meta(args.raw)
     if args.meta_only:
         return
@@ -305,6 +310,7 @@ def main():
     crawl_details(args.raw, workers=args.workers)
     if not args.no_validate:
         validate(args.raw)
+    write_json(done_file, {"doneAt": time.strftime("%Y-%m-%d %H:%M:%S")})
 
 
 if __name__ == "__main__":

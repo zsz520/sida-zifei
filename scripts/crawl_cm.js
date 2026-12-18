@@ -70,6 +70,7 @@ function toDetail(it, meta) {
 (async () => {
   fs.mkdirSync(path.join(RAW, 'lists'), { recursive: true });
   fs.mkdirSync(path.join(RAW, 'details'), { recursive: true });
+  try { fs.unlinkSync(path.join(RAW, 'DONE')); } catch (e) { /* 无旧标记 */ }
 
   // 类目表（firstLevel=业务类型 type2，secondLevel=客户类型 type1）
   const levels = Object.keys(TYPE_LABELS).map((k) => ({

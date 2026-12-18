@@ -5,6 +5,7 @@ const path = require('path');
 const RAW = path.resolve(process.argv[2] || process.env.CT_RAW || 'raw_ct');
 fs.mkdirSync(path.join(RAW, 'prov'), { recursive: true });
 fs.mkdirSync(path.join(RAW, 'cats'), { recursive: true });
+try { fs.unlinkSync(path.join(RAW, 'DONE')); } catch (e) { /* 无旧标记 */ }
 
 const PROVS = JSON.parse(fs.readFileSync(path.join(__dirname, 'ctcc_provinces.json'), 'utf8')).filter((p, i, arr) => arr.findIndex((x) => x.provinceCode === p.provinceCode) === i);
 
