@@ -227,6 +227,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .btn-more:hover { border-color: #f3bcc6; color: var(--red); }
 .more-wrap { text-align: center; padding-bottom: 12px; }
+.more-wrap .btn-more[hidden] { display: none !important; }
 
 .empty {
   background: var(--card); border-radius: var(--radius); border: 1px dashed var(--line);
