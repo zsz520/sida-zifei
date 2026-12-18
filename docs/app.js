@@ -629,7 +629,9 @@
       renderRegion();
     });
     wrap.appendChild(btnAll);
-    lv.subs.forEach((s) => {
+    // 只有一个叫「全部」的小类时不再重复渲染（如电信仅按大类划分）
+    const subs = (lv.subs || []).filter((s) => !(lv.subs.length === 1 && (s.n === '全部' || s.n === '全部小类')));
+    subs.forEach((s) => {
       const b = el('button', 'chip' + (s.c === S.regionState.sl ? ' active' : ''), s.n);
       b.type = 'button';
       b.addEventListener('click', () => {
@@ -905,7 +907,7 @@
     /* ---- 按地区浏览 ---- */
     $('#region-city').addEventListener('change', (e) => { S.regionState.city = e.target.value; renderRegion(); });
     $('#region-scope').addEventListener('click', (e) => {
-      const b = e.target.closest('.seg-btn'); if (!b) return;
+      const b = e.target.closest('.seg-btn'); if (!b || b.hidden) return;
       S.regionState.scope = b.dataset.scope;
       $$('.seg-btn', $('#region-scope')).forEach((x) => x.classList.toggle('active', x === b));
       renderRegion();
@@ -1051,6 +1053,14 @@
     resetOpCaches();
     renderHeader();
     populateSelects();
+    // 无全国统一资费目录的运营商（如中国电信）：隐藏「全国资费」范围切换并回退到本省资费
+    const hasNation = ((meta.stats && meta.stats.nationItems) || 0) > 0;
+    const segBtns = $$('#region-scope .seg-btn');
+    segBtns.forEach((x) => { x.hidden = x.dataset.scope === 'nation' && !hasNation; });
+    if (!hasNation) {
+      S.regionState.scope = 'local';
+      segBtns.forEach((x) => x.classList.toggle('active', x.dataset.scope === 'local'));
+    }
 
     try {
       const saved = localStorage.getItem('zf_prov');
