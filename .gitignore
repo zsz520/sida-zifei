@@ -1,5 +1,9 @@
 # 抓取过程产物（CI 中临时生成，不入库）
 raw/
+raw_cm/
+raw_ct/
+scripts/node_modules/
+node_modules/
 __pycache__/
 *.pyc
 *.tmp

@@ -16,7 +16,7 @@ concurrency:
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: 检出仓库
         uses: actions/checkout@v4
@@ -26,14 +26,43 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 安装依赖
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 安装 Python 依赖
         run: pip install httpx
 
-      - name: 抓取全量目录与详情
+      - name: 抓取中国联通
         run: python scripts/crawl.py --raw raw
 
+      - name: 安装抓取依赖
+        run: npm install --prefix scripts --no-audit --no-fund
+
+      - name: 启动无头 Chrome
+        run: |
+          google-chrome --headless=new --remote-debugging-port=9444 --user-data-dir=/tmp/chrome-prof \
+            --no-sandbox --disable-gpu --ignore-certificate-errors --no-first-run --no-default-browser-check \
+            about:blank > /tmp/chrome.log 2>&1 &
+          sleep 4
+          curl -s http://127.0.0.1:9444/json/version | head -c 100 || true
+
+      - name: 抓取中国移动
+        continue-on-error: true
+        run: node scripts/crawl_cm.js --raw raw_cm --port 9444
+
+      - name: 抓取中国电信
+        continue-on-error: true
+        run: |
+          node scripts/crawl_ct.js raw_ct
+          python scripts/build_ct_raw.py raw_ct
+
       - name: 构建站点数据
-        run: python scripts/build_data.py raw docs/data cu
+        run: |
+          python scripts/build_data.py raw docs/data cu
+          if [ -f raw_cm/DONE ]; then python scripts/build_data.py raw_cm docs/data cm; fi
+          if [ -f raw_ct/DONE ]; then python scripts/build_data.py raw_ct docs/data ct; fi
 
       - name: 提交数据更新
         run: |

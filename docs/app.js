@@ -739,9 +739,11 @@
    * ===================================================================== */
   async function loadShard(v) {
     const op = v.op || S.op;
-    const key = op + ':' + v.id.slice(0, 2);
+    // 与 scripts/build_data.py 的分片规则一致：32 位 id 取前 2 位，其余取后 2 位
+    const sh = v.id.length === 32 ? v.id.slice(0, 2) : v.id.slice(-2);
+    const key = op + ':' + sh;
     if (!S.detailShards[key]) {
-      S.detailShards[key] = getJSON('data/' + op + '/d/' + v.id.slice(0, 2) + '.json');
+      S.detailShards[key] = getJSON('data/' + op + '/d/' + sh + '.json');
     }
     return S.detailShards[key];
   }

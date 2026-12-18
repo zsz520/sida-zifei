@@ -1,0 +1,162 @@
+[
+ {
+  "name": "北京",
+  "provinceCode": "609001",
+  "cityCode": "bj"
+ },
+ {
+  "name": "天津",
+  "provinceCode": "609902",
+  "cityCode": "tj"
+ },
+ {
+  "name": "河北",
+  "provinceCode": "609906",
+  "cityCode": "he"
+ },
+ {
+  "name": "山西",
+  "provinceCode": "609907",
+  "cityCode": "sx"
+ },
+ {
+  "name": "内蒙古",
+  "provinceCode": "609908",
+  "cityCode": "nm"
+ },
+ {
+  "name": "辽宁",
+  "provinceCode": "609905",
+  "cityCode": "ln"
+ },
+ {
+  "name": "吉林",
+  "provinceCode": "609909",
+  "cityCode": "jl"
+ },
+ {
+  "name": "黑龙江",
+  "provinceCode": "609910",
+  "cityCode": "hl"
+ },
+ {
+  "name": "上海",
+  "provinceCode": "600102",
+  "cityCode": "sh"
+ },
+ {
+  "name": "江苏",
+  "provinceCode": "600103",
+  "cityCode": "js"
+ },
+ {
+  "name": "江苏",
+  "provinceCode": "600103",
+  "cityCode": "js2"
+ },
+ {
+  "name": "浙江",
+  "provinceCode": "600104",
+  "cityCode": "zj"
+ },
+ {
+  "name": "安徽",
+  "provinceCode": "600301",
+  "cityCode": "ah"
+ },
+ {
+  "name": "福建",
+  "provinceCode": "600105",
+  "cityCode": "fj"
+ },
+ {
+  "name": "江西",
+  "provinceCode": "600305",
+  "cityCode": "jx"
+ },
+ {
+  "name": "山东",
+  "provinceCode": "609903",
+  "cityCode": "sd"
+ },
+ {
+  "name": "河南",
+  "provinceCode": "609904",
+  "cityCode": "ha"
+ },
+ {
+  "name": "湖北",
+  "provinceCode": "600202",
+  "cityCode": "hb"
+ },
+ {
+  "name": "湖南",
+  "provinceCode": "600203",
+  "cityCode": "hn"
+ },
+ {
+  "name": "广东",
+  "provinceCode": "600101",
+  "cityCode": "gd"
+ },
+ {
+  "name": "广西",
+  "provinceCode": "600302",
+  "cityCode": "gx"
+ },
+ {
+  "name": "海南",
+  "provinceCode": "600403",
+  "cityCode": "hi"
+ },
+ {
+  "name": "重庆",
+  "provinceCode": "600304",
+  "cityCode": "cq"
+ },
+ {
+  "name": "四川",
+  "provinceCode": "600201",
+  "cityCode": "sc"
+ },
+ {
+  "name": "贵州",
+  "provinceCode": "600402",
+  "cityCode": "gz"
+ },
+ {
+  "name": "云南",
+  "provinceCode": "600205",
+  "cityCode": "yn"
+ },
+ {
+  "name": "西藏",
+  "provinceCode": "600406",
+  "cityCode": "xz"
+ },
+ {
+  "name": "陕西",
+  "provinceCode": "600204",
+  "cityCode": "sn"
+ },
+ {
+  "name": "甘肃",
+  "provinceCode": "600401",
+  "cityCode": "gs"
+ },
+ {
+  "name": "青海",
+  "provinceCode": "600405",
+  "cityCode": "qh"
+ },
+ {
+  "name": "宁夏",
+  "provinceCode": "600404",
+  "cityCode": "nx"
+ },
+ {
+  "name": "新疆",
+  "provinceCode": "600303",
+  "cityCode": "xj"
+ }
+]

@@ -216,7 +216,7 @@ print("archive total", len(archive_rows), "goneToday", len(gone_today), "reappea
 need = defaultdict(list)
 for i in archive:
     if i not in details:
-        need[i[:2]].append(i)
+        need[i[:2] if len(i) == 32 else i[-2:]].append(i)
 for pref, ids in need.items():
     pf = f"{OUT}/d/{pref}.json"
     if os.path.exists(pf):
@@ -232,7 +232,7 @@ print("details after archive merge", len(details))
 # ---------- 详情分片 ----------
 shards = defaultdict(dict)
 for iid, d in details.items():
-    shards[iid[:2]][iid] = detail_row(d)
+    shards[iid[:2] if len(iid) == 32 else iid[-2:]][iid] = detail_row(d)
 for k, sh in shards.items():
     with open(f"{OUT}/d/{k}.json", "w", encoding="utf-8") as fp:
         json.dump(sh, fp, ensure_ascii=False, separators=(",", ":"))

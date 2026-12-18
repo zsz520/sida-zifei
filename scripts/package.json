@@ -1,0 +1,8 @@
+{
+  "name": "sida-zifei-crawlers",
+  "private": true,
+  "description": "中国移动 / 中国电信资费公示抓取（在真实页面上下文中复用站点自身请求能力）",
+  "dependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}
