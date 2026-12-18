@@ -285,6 +285,18 @@ def main():
     if args.meta_only:
         return
     crawl_lists(args.raw, levels, provinces, workers=args.workers)
+    # 对个别失败（ok=false）的目录任务再重试一轮，成功文件会被跳过
+    files = glob.glob(f"{args.raw}/lists/*.json")
+    bad = []
+    for f in files:
+        try:
+            if not json.load(open(f, encoding="utf-8")).get("ok"):
+                bad.append(f)
+        except Exception:  # noqa: BLE001
+            bad.append(f)
+    if bad:
+        print(f"[lists] 重试 {len(bad)} 个未完成的目录任务", flush=True)
+        crawl_lists(args.raw, levels, provinces, workers=args.workers)
     if args.lists_only:
         return
     crawl_details(args.raw, workers=args.workers)

@@ -27,6 +27,9 @@
   const FAV_KEY = 'zf_favs_v1';
 
   const S = {
+    globalMeta: null,
+    operators: [],
+    op: 'cu',
     meta: null,
     provByCode: {},
     provIndex: {},           // provCode -> bit index
@@ -62,6 +65,14 @@
     if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url);
     return r.json();
   }
+  /* 当前运营商的数据目录前缀 */
+  const D = () => 'data/' + S.op + '/';
+  const freshRecent = () => ({ list: [], shown: 0, days: 7, q: '', prov: '', fl: '', sort: 'start', freeOnly: false });
+  const freshFree = () => ({ list: [], shown: 0, q: '', prov: '', fl: '', sort: 'start', newOnly: false });
+  const freshCat = () => ({ list: [], shown: 0, q: '', prov: '', fl: '', price: '', newOnly: false, sort: 'start' });
+  const freshArchive = () => ({ list: [], shown: 0, q: '', prov: '', fl: '', sort: 'gone' });
+  const freshFav = () => ({ list: [], shown: 0, q: '' });
+  const freshRegion = () => ({ prov: '011', city: '', scope: 'local', fl: '', sl: '', price: '', q: '', newOnly: false, sort: 'start', list: [], shown: 0 });
 
   /* ---------- 工具 ---------- */
   function feeNum(s) {
@@ -122,20 +133,20 @@
   function viewFromAggRow(r) {
     const cats = parseCats(r[6]);
     const num = feeNum(r[2]);
-    return { id: r[0], name: r[1], fee: r[2], unit: r[3], start: r[4], mask: r[5], cats, num, kind: 'agg' };
+    return { id: r[0], name: r[1], fee: r[2], unit: r[3], start: r[4], mask: r[5], cats, num, kind: 'agg', op: S.op };
   }
   function viewFromArchiveRow(r) {
     const cats = parseCats(r[6]);
     const num = feeNum(r[2]);
-    return { id: r[0], name: r[1], fee: r[2], unit: r[3], start: r[4], mask: r[5], cats, num, kind: 'agg', archived: true, lastSeen: r[7], goneAt: r[8] };
+    return { id: r[0], name: r[1], fee: r[2], unit: r[3], start: r[4], mask: r[5], cats, num, kind: 'agg', op: S.op, archived: true, lastSeen: r[7], goneAt: r[8] };
   }
   function viewFromNationRow(r) {
     const num = feeNum(r[2]);
-    return { id: r[0], name: r[1], fee: r[2], unit: r[3], start: r[4], fl: r[5], sl: r[6], mask: r[7], cats: [{ fl: r[5], sl: r[6] }], num, kind: 'nation' };
+    return { id: r[0], name: r[1], fee: r[2], unit: r[3], start: r[4], fl: r[5], sl: r[6], mask: r[7], cats: [{ fl: r[5], sl: r[6] }], num, kind: 'nation', op: S.op };
   }
   function viewFromLocalRow(r) {
     const num = feeNum(r[2]);
-    return { id: r[0], name: r[1], fee: r[2], unit: r[3], start: r[4], fl: r[5], sl: r[6], cities: r[7] ? r[7].split(',') : [], cats: [{ fl: r[5], sl: r[6] }], num, kind: 'local' };
+    return { id: r[0], name: r[1], fee: r[2], unit: r[3], start: r[4], fl: r[5], sl: r[6], cities: r[7] ? r[7].split(',') : [], cats: [{ fl: r[5], sl: r[6] }], num, kind: 'local', op: S.op };
   }
 
   /* ---------- 收藏 ---------- */
@@ -154,12 +165,12 @@
     if (v.kind === 'local') mask = Math.pow(2, S.provIndex[S.regionState.prov] || 0);
     return {
       n: v.name || '', f: v.fee == null ? '' : String(v.fee), u: v.unit || '', s: v.start || '', m: mask,
-      c: (v.cats || []).map((c) => c.fl + '|' + c.sl).join(';')
+      c: (v.cats || []).map((c) => c.fl + '|' + c.sl).join(';'), o: v.op || S.op
     };
   }
   function favView(id, snap) {
     const cats = parseCats(snap.c);
-    return { id, name: snap.n, fee: snap.f, unit: snap.u, start: snap.s, mask: snap.m, cats, num: feeNum(snap.f), kind: 'agg' };
+    return { id, name: snap.n, fee: snap.f, unit: snap.u, start: snap.s, mask: snap.m, cats, num: feeNum(snap.f), kind: 'agg', op: snap.o || 'cu' };
   }
   function syncFavButtons() {
     $$('.fav-btn').forEach((b) => {
@@ -191,7 +202,7 @@
     const frag = document.createDocumentFragment();
     if (v.archived) {
       const b = el('span', 'badge gone', '已下架');
-      b.title = '官方列表已消失，归档保留' + (v.goneAt ? '（' + fmtDate(v.goneAt) + ' 下架）' : '');
+      b.title = '已下架' + (v.goneAt ? '（' + fmtDate(v.goneAt) + '）' : '');
       frag.appendChild(b);
     } else {
       if (isNewStart(v.start)) {
@@ -394,28 +405,28 @@
    * ===================================================================== */
   async function loadRecent() {
     if (!S.recentItems) {
-      const d = await getJSON('data/recent.json');
+      const d = await getJSON(D() + 'recent.json');
       S.recentItems = d.rows.map(viewFromAggRow);
     }
     return S.recentItems;
   }
   async function loadFree() {
     if (!S.freeItems) {
-      const d = await getJSON('data/free.json');
+      const d = await getJSON(D() + 'free.json');
       S.freeItems = d.rows.map(viewFromAggRow);
     }
     return S.freeItems;
   }
   async function loadCatalog() {
     if (S.allItems) return S.allItems;
-    const d = await getJSON('data/catalog.json');
+    const d = await getJSON(D() + 'catalog.json');
     S.allItems = d.rows.map(viewFromAggRow);
     return S.allItems;
   }
   async function loadArchive() {
     if (!S.archiveItems) {
       try {
-        const d = await getJSON('data/archive.json');
+        const d = await getJSON(D() + 'archive.json');
         S.archiveItems = (d.rows || []).map(viewFromArchiveRow);
       } catch (e) {
         S.archiveItems = [];
@@ -425,14 +436,14 @@
   }
   async function loadNation() {
     if (!S.nationRows) {
-      const d = await getJSON('data/nation.json');
+      const d = await getJSON(D() + 'nation.json');
       S.nationRows = d.rows.map(viewFromNationRow);
     }
     return S.nationRows;
   }
   async function loadProv(code) {
     if (!S.provRows[code]) {
-      S.provRows[code] = getJSON('data/p/' + code + '.json').then((d) => d.rows.map(viewFromLocalRow));
+      S.provRows[code] = getJSON(D() + 'p/' + code + '.json').then((d) => d.rows.map(viewFromLocalRow));
     }
     return S.provRows[code];
   }
@@ -480,20 +491,41 @@
     const provOpts = m.provinces.map((p) => [p.c, p.n]);
     ['#recent-prov', '#free-prov', '#cat-prov', '#arch-prov'].forEach((sel) => {
       const s = $(sel);
+      s.textContent = '';
+      const first = document.createElement('option');
+      first.value = ''; first.textContent = '全部省份';
+      s.appendChild(first);
       provOpts.forEach(([code, name]) => {
         const o = document.createElement('option');
         o.value = code; o.textContent = name;
         s.appendChild(o);
       });
+      s.value = '';
     });
     ['#recent-fl', '#free-fl', '#cat-fl', '#arch-fl'].forEach((sel) => {
       const s = $(sel);
+      s.textContent = '';
+      const first = document.createElement('option');
+      first.value = ''; first.textContent = '全部大类';
+      s.appendChild(first);
       m.levels.forEach((lv) => {
         const o = document.createElement('option');
         o.value = lv.c; o.textContent = lv.n;
         s.appendChild(o);
       });
+      s.value = '';
     });
+    ['#recent-sort', '#free-sort', '#cat-sort', '#arch-sort', '#region-sort'].forEach((sel) => {
+      const s = $(sel);
+      if (s) s.value = s.options[0] ? s.options[0].value : '';
+    });
+    ['#recent-q', '#free-q', '#cat-q', '#arch-q', '#region-q', '#fav-q'].forEach((sel) => {
+      const s = $(sel); if (s) s.value = '';
+    });
+    ['#recent-free', '#free-new', '#cat-new', '#region-new'].forEach((sel) => {
+      const s = $(sel); if (s) s.checked = false;
+    });
+    ['#region-price'].forEach((sel) => { const s = $(sel); if (s) s.value = ''; });
   }
 
   /* =====================================================================
@@ -684,9 +716,9 @@
     });
     arr = sortItems(arr, st.sort);
     renderPaged($('#arch-list'), $('#arch-info'), $('#arch-more'), arr, st,
-      (v) => buildCard(v, { showProvs: true }), { emptyText: '暂无已下架归档资费（官方列表消失的资费会自动归档到这里）' });
+      (v) => buildCard(v, { showProvs: true }), { emptyText: '暂无已下架资费，资费下架后会保留在这里' });
     const goneToday = (S.meta.stats && S.meta.stats.goneToday) || 0;
-    setInfo($('#arch-info'), arr.length, items.length, ['累计归档不删除', '本次新增下架 ' + nfmt(goneToday) + ' 条']);
+    setInfo($('#arch-info'), arr.length, items.length, ['历史归档', '较上次更新新增 ' + nfmt(goneToday) + ' 条']);
   }
 
   /* =====================================================================
@@ -705,10 +737,11 @@
   /* =====================================================================
    * 详情弹窗
    * ===================================================================== */
-  async function loadShard(id) {
-    const key = id.slice(0, 2);
+  async function loadShard(v) {
+    const op = v.op || S.op;
+    const key = op + ':' + v.id.slice(0, 2);
     if (!S.detailShards[key]) {
-      S.detailShards[key] = getJSON('data/d/' + key + '.json');
+      S.detailShards[key] = getJSON('data/' + op + '/d/' + v.id.slice(0, 2) + '.json');
     }
     return S.detailShards[key];
   }
@@ -736,7 +769,7 @@
 
     let detail = null;
     try {
-      const shard = await loadShard(v.id);
+      const shard = await loadShard(v);
       detail = shard[v.id] || null;
     } catch (e) {
       detail = null;
@@ -790,7 +823,7 @@
     if (get('reportNo')) bits.push('方案编号：' + get('reportNo'));
     if (v.id) bits.push('数据 ID：' + v.id);
     if (v.archived) {
-      bits.push('状态：已下架归档（下架于 ' + fmtDate(v.goneAt) + '，最后可见 ' + fmtDate(v.lastSeen) + '，历史数据永久保留）');
+      bits.push('状态：已下架（下架于 ' + fmtDate(v.goneAt) + '，最后可见 ' + fmtDate(v.lastSeen) + '）');
     }
     if (v.kind === 'agg') {
       const names = provNamesOfMask(v.mask);
@@ -807,7 +840,7 @@
         if (cs.length) bits.push('上架地市（' + p.n + '本省资费）：' + cs.join('、'));
       }
     }
-    extraInfo.textContent = bits.join('　·　') + '　·　资费政策以运营商官方办理页面为准。';
+    extraInfo.textContent = bits.join('　·　') + '　·　资费政策以运营商官方渠道为准。';
     body.appendChild(extraInfo);
   }
   function closeModal() {
@@ -920,21 +953,89 @@
   /* =====================================================================
    * 启动
    * ===================================================================== */
-  async function init() {
+  /* =====================================================================
+   * 运营商切换 & 启动
+   * ===================================================================== */
+  function resetOpCaches() {
+    S.recentItems = null; S.freeItems = null; S.allItems = null; S.archiveItems = null;
+    S.nationRows = null; S.provRows = {}; S.detailShards = {};
+    S.recentState = freshRecent(); S.freeState = freshFree(); S.catState = freshCat();
+    S.archiveState = freshArchive(); S.favState = freshFav(); S.regionState = freshRegion();
+  }
+
+  function buildOpSwitch() {
+    const wrap = $('#opSwitch');
+    wrap.textContent = '';
+    S.operators.forEach((op) => {
+      const b = el('button', 'op-btn' + (op.c === S.op ? ' active' : '') + (op.available ? '' : ' off'));
+      b.type = 'button';
+      b.dataset.op = op.c;
+      const dot = el('i', 'op-dot');
+      dot.style.background = op.theme || '#888';
+      b.appendChild(dot);
+      b.appendChild(el('span', null, op.n));
+      if (!op.available) b.appendChild(el('em', null, '接入中'));
+      b.addEventListener('click', () => { applyOperator(op.c); });
+      wrap.appendChild(b);
+    });
+  }
+  function updateOpSwitch() {
+    $$('#opSwitch .op-btn').forEach((b) => b.classList.toggle('active', b.dataset.op === S.op));
+  }
+
+  function showSoon(op) {
+    const sec = $('#panel-soon');
+    sec.textContent = '';
+    sec.hidden = false;
+    $('#tabs').style.display = 'none';
+    $$('.panel').forEach((p) => { if (p.id !== 'panel-soon') p.hidden = true; });
+    $('#stats').hidden = true;
+    const box = el('div', 'soon-box');
+    const h = el('h2');
+    const dot = el('i', 'soon-dot');
+    dot.style.background = op.theme || '#888';
+    h.appendChild(dot);
+    h.appendChild(document.createTextNode((op.n || '') + ' 资费数据接入中'));
+    box.appendChild(h);
+    box.appendChild(el('p', null, '该运营商的资费数据正在整理接入，上线后会自动出现在这里。当前可以先查看已收录运营商的资费信息。'));
+    const btn = el('button', 'btn-export', '查看中国联通资费');
+    btn.type = 'button';
+    btn.addEventListener('click', () => applyOperator('cu'));
+    box.appendChild(btn);
+    sec.appendChild(box);
+    $('#topMeta').textContent = '';
+    $('#footMeta').textContent = '';
+    document.title = '四大运营商资费汇总 · ' + (op.n || '') + '（接入中）';
+  }
+  function hideSoon() {
+    $('#panel-soon').hidden = true;
+    $('#tabs').style.display = '';
+    $('#stats').hidden = false;
+  }
+
+  async function applyOperator(opCode, initial) {
+    if (!initial && S.op === opCode && S.meta) return;
+    S.op = opCode;
+    document.body.dataset.op = opCode;
+    try { localStorage.setItem('zf_op', opCode); } catch (e) { /* ignore */ }
+    const gop = S.operators.find((o) => o.c === opCode) || { c: opCode, n: opCode, available: false };
+    updateOpSwitch();
+    if (!gop.available) {
+      S.meta = null;
+      showSoon(gop);
+      return;
+    }
+    hideSoon();
     let meta;
     try {
-      meta = await getJSON('data/meta.json');
+      meta = await getJSON(D() + 'meta.json');
     } catch (e) {
       $('#stats').textContent = '数据加载失败：' + e.message;
       return;
     }
     S.meta = meta;
     S.dataDate = meta.dataDate;
-    S.favs = loadFavs();
-    S.today = (() => {
-      const d = new Date();
-      return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
-    })();
+    S.provByCode = {}; S.provIndex = {}; S.flName = {}; S.slName = {}; S.catFull = {};
     [7, 30, 90].forEach((d) => { S.cutoff[d] = minusDays(meta.dataDate, d); });
     meta.provinces.forEach((p, i) => { S.provByCode[p.c] = p; S.provIndex[p.c] = i; });
     meta.levels.forEach((lv) => {
@@ -944,22 +1045,48 @@
         S.catFull[lv.c + '|' + s.c] = lv.n + ' › ' + s.n;
       });
     });
-
+    resetOpCaches();
     renderHeader();
     populateSelects();
-    bindEvents();
 
     try {
       const saved = localStorage.getItem('zf_prov');
       if (saved && S.provByCode[saved]) S.regionState.prov = saved;
     } catch (e) { /* ignore */ }
+    if (!S.provByCode[S.regionState.prov]) S.regionState.prov = meta.provinces[0].c;
     S.regionState.city = S.provByCode[S.regionState.prov].cities[0][0];
     regionProvChips();
     fillRegionCities();
     buildRegionFlSelect();
     buildRegionSlChips();
 
-    try { await renderRecent(); } catch (e) { console.error(e); }
+    const tab = S.tab || 'recent';
+    S.tab = '';
+    await switchTab(tab);
+  }
+
+  async function init() {
+    let gm;
+    try {
+      gm = await getJSON('data/meta.json');
+    } catch (e) {
+      $('#stats').textContent = '数据加载失败：' + e.message;
+      return;
+    }
+    S.globalMeta = gm;
+    S.operators = gm.operators || [];
+    S.favs = loadFavs();
+    S.today = (() => {
+      const d = new Date();
+      return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+    })();
+    bindEvents();
+    let savedOp = '';
+    try { savedOp = localStorage.getItem('zf_op') || ''; } catch (e) { /* ignore */ }
+    const firstAvail = (S.operators.find((o) => o.available) || S.operators[0] || { c: 'cu' }).c;
+    const startOp = (savedOp && S.operators.some((o) => o.c === savedOp)) ? savedOp : firstAvail;
+    buildOpSwitch();
+    await applyOperator(startOp, true);
   }
 
   if (document.readyState === 'loading') {

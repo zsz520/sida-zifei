@@ -4,16 +4,27 @@
   - 读取上一次的 docs/data/catalog.json / archive.json / d/*.json
   - 本次在售目录里消失的资费 → 写入 archive.json（标注 lastSeen / goneAt），详情继续保留
   - 曾经归档但重新出现的资费 → 从归档移回在售目录
-  - 归档数据只增不删
+  - 归档记录持续累积，不因下架而丢弃
 """
 import json, glob, os, sys, re, time
 from datetime import datetime, timedelta
 from collections import defaultdict
 
 RAW = sys.argv[1] if len(sys.argv) > 1 else "raw"
-OUT = sys.argv[2] if len(sys.argv) > 2 else "docs/data"
+OUT_ROOT = sys.argv[2] if len(sys.argv) > 2 else "docs/data"
+OP = sys.argv[3] if len(sys.argv) > 3 else "cu"
+OUT = f"{OUT_ROOT}/{OP}"
 NEW_DAYS = 90
 
+# 四大运营商注册表（站点按运营商分目录存放数据，主题色随运营商切换）
+OPERATORS = [
+    {"c": "cu", "n": "中国联通", "short": "联通", "theme": "#e60027", "theme2": "#ff5a36"},
+    {"c": "cm", "n": "中国移动", "short": "移动", "theme": "#0085d0", "theme2": "#35b3f0"},
+    {"c": "ct", "n": "中国电信", "short": "电信", "theme": "#0b5fd0", "theme2": "#3f8cf5"},
+    {"c": "gb", "n": "中国广电", "short": "广电", "theme": "#e8590c", "theme2": "#ff9a4d"},
+]
+
+os.makedirs(OUT_ROOT, exist_ok=True)
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(f"{OUT}/p", exist_ok=True)
 os.makedirs(f"{OUT}/d", exist_ok=True)
@@ -263,3 +274,29 @@ meta = {
 json.dump(meta, open(f"{OUT}/meta.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print("meta written; total bytes:",
       sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(OUT) for f in fs))
+
+# ---------- 全局 meta.json（四大运营商索引，供站点切换运营商与主题色） ----------
+op_list = []
+for op in OPERATORS:
+    d = f"{OUT_ROOT}/{op['c']}"
+    entry = dict(op)
+    mf = f"{d}/meta.json"
+    if os.path.exists(mf):
+        try:
+            om = json.load(open(mf, encoding="utf-8"))
+            entry["available"] = True
+            entry["generatedAt"] = om.get("generatedAt", "")
+            entry["stats"] = om.get("stats", {})
+        except Exception:
+            entry["available"] = False
+    else:
+        entry["available"] = False
+    op_list.append(entry)
+gmeta = {
+    "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),
+    "dataDate": data_date,
+    "newDays": NEW_DAYS,
+    "operators": op_list,
+}
+json.dump(gmeta, open(f"{OUT_ROOT}/meta.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+print("global meta written:", [(o["c"], o["available"]) for o in op_list])

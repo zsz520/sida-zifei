@@ -15,7 +15,7 @@
       <div class="logo" aria-hidden="true">资费</div>
       <div>
         <h1>四大运营商资费汇总</h1>
-        <p class="sub">主要资费信息归档 · 自动标注「最新上线」与「0元资费」· 历史资费只归档不删除</p>
+        <p class="sub">主要资费信息归档 · 自动标注「最新上线」与「0元资费」· 历史资费归档留存</p>
       </div>
     </div>
     <div class="topbar-meta" id="topMeta"></div>
@@ -23,6 +23,8 @@
 </header>
 
 <main class="wrap" id="app">
+
+  <div class="op-switch" id="opSwitch" role="tablist" aria-label="运营商切换"></div>
 
   <section class="stats" id="stats" aria-label="数据概览"></section>
 
@@ -34,6 +36,8 @@
     <button class="tab" data-tab="archive" role="tab">已下架归档</button>
     <button class="tab" data-tab="fav" role="tab">我的收藏</button>
   </nav>
+
+  <section class="soon" id="panel-soon" hidden></section>
 
   <!-- 最新上线 -->
   <section class="panel" id="panel-recent">
@@ -197,7 +201,7 @@
 
 <footer class="footer">
   <div class="wrap">
-    <p>本站汇总四大运营商主要资费信息，当前已收录中国联通全量资费数据，其余运营商持续补充中。页面内容为公开资费信息的整理归档，资费政策以各运营商官方办理页面为准。</p>
+    <p>本站汇总中国移动、中国联通、中国电信、中国广电四大运营商的主要资费信息，当前已收录中国联通全量数据，其余运营商陆续接入。页面内容为公开资费信息的整理与归档，资费政策以各运营商官方渠道为准。</p>
     <p id="footMeta"></p>
   </div>
 </footer>
