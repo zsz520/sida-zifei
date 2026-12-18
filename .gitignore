@@ -1,0 +1,10 @@
+# 抓取过程产物（CI 中临时生成，不入库）
+raw/
+__pycache__/
+*.pyc
+*.tmp
+
+# 本地环境
+.venv/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中国联通资费专区 · 全国资费数据归档</title>
+<meta name="description" content="中国联通资费专区全量数据整理：31 省 341 地市资费包，自动标注最新上线与 0 元资费。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">10010</div>
+      <div>
+        <h1>中国联通资费专区</h1>
+        <p class="sub">全国资费数据归档 · 自动标注「最新上线」与「0元资费」</p>
+      </div>
+    </div>
+    <div class="topbar-meta" id="topMeta"></div>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+
+  <section class="stats" id="stats" aria-label="数据概览"></section>
+
+  <nav class="tabs" id="tabs" role="tablist">
+    <button class="tab active" data-tab="recent" role="tab">最新上线</button>
+    <button class="tab" data-tab="free" role="tab">0元资费</button>
+    <button class="tab" data-tab="region" role="tab">按地区浏览</button>
+    <button class="tab" data-tab="search" role="tab">全部目录</button>
+  </nav>
+
+  <!-- 最新上线 -->
+  <section class="panel" id="panel-recent">
+    <div class="filters">
+      <div class="filter-row">
+        <div class="chipgroup" id="recent-days">
+          <button class="chip active" data-days="7">近 7 天</button>
+          <button class="chip" data-days="30">近 30 天</button>
+          <button class="chip" data-days="90">近 90 天</button>
+        </div>
+        <input class="search" id="recent-q" type="search" placeholder="筛选名称关键词…" autocomplete="off">
+      </div>
+      <div class="filter-row">
+        <select id="recent-prov" class="select"><option value="">全部省份</option></select>
+        <select id="recent-fl" class="select"><option value="">全部大类</option></select>
+        <select id="recent-sort" class="select">
+          <option value="start">最新上线优先</option>
+          <option value="priceAsc">资费从低到高</option>
+          <option value="priceDesc">资费从高到低</option>
+          <option value="name">名称排序</option>
+        </select>
+        <label class="check"><input type="checkbox" id="recent-free"> 只看 0 元</label>
+      </div>
+    </div>
+    <div class="result-info" id="recent-info"></div>
+    <div class="list" id="recent-list"></div>
+    <div class="more-wrap"><button class="btn-more" id="recent-more" hidden>加载更多</button></div>
+  </section>
+
+  <!-- 0元资费 -->
+  <section class="panel" id="panel-free" hidden>
+    <div class="filters">
+      <div class="filter-row">
+        <input class="search" id="free-q" type="search" placeholder="筛选 0 元资费名称关键词…" autocomplete="off">
+        <label class="check"><input type="checkbox" id="free-new"> 只看最新上线</label>
+      </div>
+      <div class="filter-row">
+        <select id="free-prov" class="select"><option value="">全部省份</option></select>
+        <select id="free-fl" class="select"><option value="">全部大类</option></select>
+        <select id="free-sort" class="select">
+          <option value="start">最新上线优先</option>
+          <option value="name">名称排序</option>
+        </select>
+      </div>
+    </div>
+    <div class="result-info" id="free-info"></div>
+    <div class="list" id="free-list"></div>
+    <div class="more-wrap"><button class="btn-more" id="free-more" hidden>加载更多</button></div>
+  </section>
+
+  <!-- 按地区浏览 -->
+  <section class="panel" id="panel-region" hidden>
+    <div class="region-head">
+      <div class="prov-chips" id="region-prov"></div>
+    </div>
+    <div class="filters">
+      <div class="filter-row">
+        <select id="region-city" class="select"></select>
+        <div class="seg" id="region-scope">
+          <button class="seg-btn active" data-scope="local">本省资费</button>
+          <button class="seg-btn" data-scope="nation">全国资费</button>
+        </div>
+        <select id="region-fl" class="select"></select>
+        <select id="region-sort" class="select">
+          <option value="start">最新上线优先</option>
+          <option value="priceAsc">资费从低到高</option>
+          <option value="priceDesc">资费从高到低</option>
+          <option value="name">名称排序</option>
+        </select>
+      </div>
+      <div class="filter-row">
+        <div class="chipgroup" id="region-sl"></div>
+        <select id="region-price" class="select">
+          <option value="">全部价位</option>
+          <option value="zero">0 元</option>
+          <option value="0-20">0 – 20 元</option>
+          <option value="20-50">20 – 50 元</option>
+          <option value="50-99">50 – 99 元</option>
+          <option value="99+">99 元以上</option>
+        </select>
+        <input class="search" id="region-q" type="search" placeholder="筛选名称关键词…" autocomplete="off">
+        <label class="check"><input type="checkbox" id="region-new"> 只看最新上线</label>
+      </div>
+    </div>
+    <div class="result-info" id="region-info"></div>
+    <div class="list" id="region-list"></div>
+    <div class="more-wrap"><button class="btn-more" id="region-more" hidden>加载更多</button></div>
+  </section>
+
+  <!-- 全部目录 / 搜索 -->
+  <section class="panel" id="panel-search" hidden>
+    <div class="filters">
+      <div class="filter-row">
+        <input class="search search-lg" id="cat-q" type="search" placeholder="搜索全部资费（名称、编号、关键词）…" autocomplete="off">
+      </div>
+      <div class="filter-row">
+        <select id="cat-prov" class="select"><option value="">全部省份</option></select>
+        <select id="cat-fl" class="select"><option value="">全部大类</option></select>
+        <select id="cat-price" class="select">
+          <option value="">全部价位</option>
+          <option value="zero">0 元</option>
+          <option value="0-20">0 – 20 元</option>
+          <option value="20-50">20 – 50 元</option>
+          <option value="50-99">50 – 99 元</option>
+          <option value="99+">99 元以上</option>
+        </select>
+        <label class="check"><input type="checkbox" id="cat-new"> 只看最新上线</label>
+        <select id="cat-sort" class="select">
+          <option value="start">最新上线优先</option>
+          <option value="priceAsc">资费从低到高</option>
+          <option value="priceDesc">资费从高到低</option>
+          <option value="name">名称排序</option>
+        </select>
+      </div>
+    </div>
+    <div class="result-info" id="cat-info">正在加载全量目录…</div>
+    <div class="list" id="cat-list"></div>
+    <div class="more-wrap"><button class="btn-more" id="cat-more" hidden>加载更多</button></div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>数据来源：中国联通资费专区公开页面（imgxx.client.10010.com/zifeizhuanquwt）。本站为公开资费信息的整理归档，资费详情以中国联通官方办理页面为准。</p>
+    <p id="footMeta"></p>
+  </div>
+</footer>
+
+<!-- 详情弹窗 -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-mask" data-close="1"></div>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-x" type="button" data-close="1" aria-label="关闭">×</button>
+    <div class="modal-head">
+      <div class="modal-tags" id="modal-tags"></div>
+      <h2 id="modal-title"></h2>
+      <div class="modal-sub" id="modal-sub"></div>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
