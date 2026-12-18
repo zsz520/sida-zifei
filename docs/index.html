@@ -4,10 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>四大运营商资费汇总 · 资费归档站</title>
-<meta name="description" content="汇总四大运营商主要资费信息，自动标注最新上线与 0 元资费；已下架的历史资费归档保留、不删除。">
+<meta name="description" content="汇总中国联通、中国移动、中国电信、中国广电四大运营商主要资费信息，自动标注最新上线与 0 元资费，历史资费归档留存。">
+<meta name="theme-color" content="#e60027" id="themeColor">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5a36'/%3E%3Cstop offset='1' stop-color='%23d6001c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-weight='700'%3E资%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<script>
+  // 主题初始化：优先读取本机偏好，否则跟随系统（避免首屏闪烁）
+  (function () {
+    try {
+      var t = localStorage.getItem('zf_theme');
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    } catch (e) { document.documentElement.dataset.theme = 'light'; }
+  })();
+</script>
 </head>
 <body>
+<div class="bg-aurora" aria-hidden="true"><i class="blob blob-1"></i><i class="blob blob-2"></i><i class="blob blob-3"></i></div>
+<noscript><div class="noscript">本站需要启用 JavaScript 才能加载资费数据。</div></noscript>
 
 <header class="topbar">
   <div class="wrap topbar-inner">
@@ -18,7 +32,13 @@
         <p class="sub">主要资费信息归档 · 自动标注「最新上线」与「0元资费」· 历史资费归档留存</p>
       </div>
     </div>
-    <div class="topbar-meta" id="topMeta"></div>
+    <div class="topbar-right">
+      <div class="topbar-meta" id="topMeta"></div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色/浅色主题" title="切换深色 / 浅色主题">
+        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -34,7 +54,7 @@
     <button class="tab" data-tab="region" role="tab">按地区浏览</button>
     <button class="tab" data-tab="search" role="tab">全部目录</button>
     <button class="tab" data-tab="archive" role="tab">已下架归档</button>
-    <button class="tab" data-tab="fav" role="tab">我的收藏</button>
+    <button class="tab" data-tab="fav" role="tab">我的收藏<span class="tab-cnt" id="favCount" hidden></span></button>
   </nav>
 
   <section class="soon" id="panel-soon" hidden></section>
@@ -206,10 +226,12 @@
   </div>
 </footer>
 
+<button class="to-top" id="toTop" type="button" aria-label="回到顶部" hidden>↑</button>
+
 <!-- 详情弹窗 -->
 <div class="modal" id="modal" hidden>
   <div class="modal-mask" data-close="1"></div>
-  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
     <button class="modal-x" type="button" data-close="1" aria-label="关闭">×</button>
     <button class="modal-fav" id="modal-fav" type="button">☆ 收藏</button>
     <div class="modal-head">

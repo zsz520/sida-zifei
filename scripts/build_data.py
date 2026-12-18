@@ -3,6 +3,7 @@
 同时负责「历史归档」：
   - 读取上一次的 docs/data/catalog.json / archive.json / d/*.json
   - 本次在售目录里消失的资费 → 写入 archive.json（标注 lastSeen / goneAt），详情继续保留
+  - 可选 raw/stopped.json（来源明确标注停售的资费，如中国广电）→ 合并进归档，以官方下线日期为准
   - 曾经归档但重新出现的资费 → 从归档移回在售目录
   - 归档记录持续累积，不因下架而丢弃
 """

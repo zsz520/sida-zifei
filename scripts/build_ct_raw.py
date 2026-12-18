@@ -84,12 +84,17 @@ labels = [x for x in PREF_ORDER if x in all_labels] + [x for x in all_labels if 
 fl_code = {name: str(i + 1) for i, name in enumerate(labels)}
 print("lable1 labels:", labels)
 
+def write_json(path, obj, **kw):
+    with open(path, "w", encoding="utf-8") as fp:
+        json.dump(obj, fp, ensure_ascii=False, **kw)
+
+
 levels = [{"firstLevel": fl_code[n], "firstLevelName": n,
            "secondLevels": [{"secondLevel": "0", "secondLevelName": "全部"}]} for n in labels]
-json.dump(levels, open(os.path.join(RAW, "levels.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-json.dump([{"provCode": p["provinceCode"], "provName": p["name"].replace("省", "").replace("市", "") if False else p["name"],
-            "cities": [{"cityCode": "0", "cityName": "全省"}]} for p in PROVINCES if p["provinceCode"] in prov_data],
-          open(os.path.join(RAW, "provinces_cities.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+write_json(os.path.join(RAW, "levels.json"), levels, indent=1)
+write_json(os.path.join(RAW, "provinces_cities.json"),
+           [{"provCode": p["provinceCode"], "provName": p["name"],
+             "cities": [{"cityCode": "0", "cityName": "全省"}]} for p in PROVINCES if p["provinceCode"] in prov_data], indent=1)
 
 os.makedirs(os.path.join(RAW, "lists"), exist_ok=True)
 os.makedirs(os.path.join(RAW, "details"), exist_ok=True)
@@ -154,11 +159,12 @@ for p in PROVINCES:
         if lab in rows and rows[lab]:
             lrows.append({"attr": "2", "firstLevel": fl_code[lab], "firstLevelName": lab,
                           "secondLevel": "0", "secondLevelName": "全部", "code": "0000", "msg": "ok", "list": rows[lab]})
-    mk = lambda scope, cc, cn, rs: {"provCode": code, "provName": p["name"], "scope": scope, "cityCode": cc, "cityName": cn,
-                                    "ok": True, "fetchedAt": "", "rows": rs}
-    json.dump(mk("local", "0", "全省", lrows), open(os.path.join(RAW, "lists", code + "_0.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    json.dump(mk("nation", "0", "全省", []), open(os.path.join(RAW, "lists", code + "_N.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    def mk(scope, rs):
+        return {"provCode": code, "provName": p["name"], "scope": scope, "cityCode": "0", "cityName": "全省",
+                "ok": True, "fetchedAt": "", "rows": rs}
+    write_json(os.path.join(RAW, "lists", code + "_0.json"), mk("local", lrows))
+    write_json(os.path.join(RAW, "lists", code + "_N.json"), mk("nation", []))
     print("prov", code, p["name"], n)
 for k, sh in shards.items():
-    json.dump(sh, open(os.path.join(RAW, "details", k + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    write_json(os.path.join(RAW, "details", k + ".json"), sh, separators=(",", ":"))
 print("total items", total, "detail shards", len(shards), "details", sum(len(s) for s in shards.values()))

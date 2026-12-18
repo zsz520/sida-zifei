@@ -24,10 +24,18 @@
     ['saleChnl', '销售渠道'], ['unsubscribe', '退订方式'], ['startDate', '上线日期'], ['endDate', '下线日期'],
     ['contractDuty', '违约责任'], ['otherDesc', '其他说明']
   ];
+  const FIELD_INDEX = DFIELDS.reduce((m, [k], i) => { m[k] = i; return m; }, {});
   const FAV_KEY = 'zf_favs_v1';
+  const DEFAULT_THEME = '#e60027';
+
+  const freshRecent = () => ({ list: [], shown: 0, days: 7, q: '', prov: '', fl: '', sort: 'start', freeOnly: false });
+  const freshFree = () => ({ list: [], shown: 0, q: '', prov: '', fl: '', sort: 'start', newOnly: false });
+  const freshCat = () => ({ list: [], shown: 0, q: '', prov: '', fl: '', price: '', newOnly: false, sort: 'start' });
+  const freshArchive = () => ({ list: [], shown: 0, q: '', prov: '', fl: '', sort: 'gone' });
+  const freshFav = () => ({ list: [], shown: 0, q: '' });
+  const freshRegion = () => ({ prov: '', city: '', scope: 'local', fl: '', sl: '', price: '', q: '', newOnly: false, sort: 'start', list: [], shown: 0 });
 
   const S = {
-    globalMeta: null,
     operators: [],
     op: 'cu',
     gen: 0,                  // 运营商代际，切换运营商时自增，用于丢弃过期的异步结果
@@ -52,12 +60,12 @@
     provRows: {},            // provCode -> Promise<rows>
     detailShards: {},        // "ab" -> Promise<object>
     // 列表分页状态
-    recentState: { list: [], shown: 0, days: 7, q: '', prov: '', fl: '', sort: 'start', freeOnly: false },
-    freeState: { list: [], shown: 0, q: '', prov: '', fl: '', sort: 'start', newOnly: false },
-    regionState: { prov: '011', city: '', scope: 'local', fl: '', sl: '', price: '', q: '', newOnly: false, sort: 'start', list: [], shown: 0 },
-    catState: { list: [], shown: 0, q: '', prov: '', fl: '', price: '', newOnly: false, sort: 'start' },
-    archiveState: { list: [], shown: 0, q: '', prov: '', fl: '', sort: 'gone' },
-    favState: { list: [], shown: 0, q: '' },
+    recentState: freshRecent(),
+    freeState: freshFree(),
+    regionState: freshRegion(),
+    catState: freshCat(),
+    archiveState: freshArchive(),
+    favState: freshFav(),
     PAGE: 40
   };
 
@@ -68,14 +76,12 @@
   }
   /* 当前运营商的数据目录前缀 */
   const D = () => 'data/' + S.op + '/';
-  const freshRecent = () => ({ list: [], shown: 0, days: 7, q: '', prov: '', fl: '', sort: 'start', freeOnly: false });
-  const freshFree = () => ({ list: [], shown: 0, q: '', prov: '', fl: '', sort: 'start', newOnly: false });
-  const freshCat = () => ({ list: [], shown: 0, q: '', prov: '', fl: '', price: '', newOnly: false, sort: 'start' });
-  const freshArchive = () => ({ list: [], shown: 0, q: '', prov: '', fl: '', sort: 'gone' });
-  const freshFav = () => ({ list: [], shown: 0, q: '' });
-  const freshRegion = () => ({ prov: '011', city: '', scope: 'local', fl: '', sl: '', price: '', q: '', newOnly: false, sort: 'start', list: [], shown: 0 });
 
   /* ---------- 工具 ---------- */
+  function beijingToday() {
+    const d = new Date(Date.now() + 8 * 3600 * 1000);
+    return d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate());
+  }
   function feeNum(s) {
     if (s == null) return null;
     const t = String(s).trim();
@@ -189,12 +195,23 @@
     btn.classList.toggle('on', on);
     btn.textContent = on ? '★ 已收藏' : '☆ 收藏';
   }
+  function favsOfCurrentOp() {
+    return Object.keys(S.favs).filter((id) => (S.favs[id].o || 'cu') === S.op);
+  }
+  function updateFavCount() {
+    const badge = $('#favCount');
+    if (!badge) return;
+    const n = favsOfCurrentOp().length;
+    badge.textContent = n > 99 ? '99+' : String(n);
+    badge.hidden = n === 0;
+  }
   function toggleFav(v) {
     if (!v || !v.id) return;
     if (isFav(v.id)) delete S.favs[v.id];
     else S.favs[v.id] = favSnapshot(v);
     saveFavs();
     syncFavButtons();
+    updateFavCount();
     if (S.tab === 'fav') renderFav();
   }
 
@@ -285,9 +302,8 @@
       const unit = (v.unit || '').trim();
       if (unit) fee.appendChild(el('small', v.num === 0 ? 'free' : '', unit));
     } else {
+      fee.classList.add('tbd');
       fee.textContent = '面议';
-      fee.style.color = 'var(--ink-3)';
-      fee.style.fontSize = '13px';
     }
     card.appendChild(fee);
 
@@ -394,9 +410,11 @@
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const d = new Date();
     const stamp = '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+    const curOp = S.operators.find((o) => o.c === S.op);
+    const prefix = curOp && curOp.short ? curOp.short + '_' : '';
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = base + '_' + stamp + '.csv';
+    a.download = prefix + base + '_' + stamp + '.csv';
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
@@ -750,12 +768,12 @@
    * ===================================================================== */
   async function renderFav() {
     const st = S.favState;
-    const items = Object.keys(S.favs).map((id) => favView(id, S.favs[id]));
+    const items = favsOfCurrentOp().map((id) => favView(id, S.favs[id]));
     let arr = items.filter((v) => matchQuery(v, st.q));
     arr = sortItems(arr, 'start');
     renderPaged($('#fav-list'), $('#fav-info'), $('#fav-more'), arr, st,
-      (v) => buildCard(v, { showProvs: true }), { emptyText: '还没有收藏：点击任意卡片右侧的 ☆ 即可收藏，数据保存在本机浏览器' });
-    setInfo($('#fav-info'), arr.length, items.length, ['保存在本机浏览器']);
+      (v) => buildCard(v, { showProvs: true }), { emptyText: '还没有收藏：点击任意卡片右侧的 ☆ 即可收藏，数据按运营商分别保存在本机浏览器' });
+    setInfo($('#fav-info'), arr.length, items.length, ['保存在本机浏览器', '当前运营商收藏']);
   }
 
   /* =====================================================================
@@ -790,8 +808,11 @@
     if (v.archived && v.goneAt) sub.appendChild(el('span', null, '下架日期 ' + fmtDate(v.goneAt)));
     body.appendChild(el('div', 'detail-loading', '正在加载资费详情…'));
     syncModalFav();
+    S.lastFocus = document.activeElement;
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
+    const box = $('.modal-box', modal);
+    if (box) { try { box.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
 
     let detail = null;
     try {
@@ -807,8 +828,8 @@
       return;
     }
     const get = (k) => {
-      const i = DFIELDS.findIndex((f) => f[0] === k);
-      return i >= 0 ? String(detail[i] == null ? '' : detail[i]).trim() : '';
+      const i = FIELD_INDEX[k];
+      return i == null ? '' : String(detail[i] == null ? '' : detail[i]).trim();
     };
     const name = get('name') || v.name || '';
     title.textContent = name;
@@ -876,6 +897,10 @@
     if (modal.hidden) return;
     modal.hidden = true;
     document.body.style.overflow = '';
+    if (S.lastFocus && typeof S.lastFocus.focus === 'function') {
+      try { S.lastFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    }
+    S.lastFocus = null;
   }
 
   /* =====================================================================
@@ -887,7 +912,7 @@
   };
 
   async function switchTab(tab) {
-    if (S.tab === tab) return;
+    if (S.tab === tab || !RENDERERS[tab]) return;
     S.tab = tab;
     $$('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     $$('.panel').forEach((p) => { p.hidden = p.id !== 'panel-' + tab; });
@@ -970,6 +995,32 @@
     $('#fav-more').addEventListener('click', () => appendPage($('#fav-list'), $('#fav-info'), $('#fav-more'), S.favState, (v) => buildCard(v, { showProvs: true })));
     $('#fav-export').addEventListener('click', () => exportCSV(S.favState.list, '我的收藏'));
 
+    /* ---- 主题切换（本机记忆，默认跟随系统） ---- */
+    const themeBtn = $('#themeToggle');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('zf_theme', next); } catch (e) { /* ignore */ }
+        const curOp = S.operators.find((o) => o.c === S.op);
+        syncThemeColor(curOp && curOp.theme);
+      });
+    }
+
+    /* ---- 回到顶部 ---- */
+    const toTop = $('#toTop');
+    if (toTop) {
+      const syncToTop = () => {
+        const y = window.scrollY || document.documentElement.scrollTop || 0;
+        toTop.hidden = y < 560;
+      };
+      window.addEventListener('scroll', syncToTop, { passive: true });
+      toTop.addEventListener('click', () => {
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+      });
+      syncToTop();
+    }
+
     /* ---- 弹窗 ---- */
     $('#modal').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeModal(); });
     $('#modal-fav').addEventListener('click', () => { if (S.modalView) toggleFav(S.modalView); });
@@ -982,6 +1033,13 @@
   /* =====================================================================
    * 运营商切换 & 启动
    * ===================================================================== */
+  function syncThemeColor(brandHex) {
+    const meta = $('#themeColor');
+    if (!meta) return;
+    const dark = document.documentElement.dataset.theme === 'dark';
+    meta.setAttribute('content', dark ? '#0b0e14' : (brandHex || DEFAULT_THEME));
+  }
+
   function resetOpCaches() {
     S.recentItems = null; S.freeItems = null; S.allItems = null; S.archiveItems = null;
     S.nationRows = null; S.provRows = {}; S.detailShards = {};
@@ -1047,6 +1105,7 @@
     document.body.dataset.op = opCode;
     try { localStorage.setItem('zf_op', opCode); } catch (e) { /* ignore */ }
     const gop = S.operators.find((o) => o.c === opCode) || { c: opCode, n: opCode, available: false };
+    syncThemeColor(gop.theme || DEFAULT_THEME);
     updateOpSwitch();
     if (!gop.available) {
       S.meta = null;
@@ -1077,6 +1136,7 @@
     resetOpCaches();
     renderHeader();
     populateSelects();
+    updateFavCount();
     // 无全国统一资费目录的运营商（如中国电信）：隐藏「全国资费」范围切换并回退到本省资费
     const hasNation = ((meta.stats && meta.stats.nationItems) || 0) > 0;
     const segBtns = $$('#region-scope .seg-btn');
@@ -1110,7 +1170,6 @@
       $('#stats').textContent = '数据加载失败：' + e.message;
       return;
     }
-    S.globalMeta = gm;
     S.operators = gm.operators || [];
     const availOps = S.operators.filter((o) => o.available).map((o) => o.n);
     const pendingOps = S.operators.filter((o) => !o.available).map((o) => o.n);
@@ -1119,11 +1178,9 @@
       footOps.textContent = '当前已收录 ' + availOps.join('、') + (pendingOps.length ? '，' + pendingOps.join('、') + ' 陆续接入' : '');
     }
     S.favs = loadFavs();
-    S.today = (() => {
-      const d = new Date();
-      return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
-    })();
+    S.today = beijingToday();
     bindEvents();
+    updateFavCount();
     let savedOp = '';
     try { savedOp = localStorage.getItem('zf_op') || ''; } catch (e) { /* ignore */ }
     const firstAvail = (S.operators.find((o) => o.available) || S.operators[0] || { c: 'cu' }).c;

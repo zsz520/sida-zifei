@@ -141,7 +141,7 @@ function toDetail(it, meta) {
     if (!combos.length) { console.log('[fail dB]', prov.code, JSON.stringify(dB).slice(0, 200)); continue; }
     const listN = [], listL = [];
     const provDetails = {};
-    let provCount = 0;
+    let provCount = 0, combosOk = 0;
     for (const c of combos) {
       const items = [];
       const seen = new Set();
@@ -171,6 +171,7 @@ function toDetail(it, meta) {
         if (pages > 200) break; // 防御
       }
       if (!ok) continue;
+      combosOk += 1;
       const row = {
         attr: c.tariffAttr === '1' ? '1' : '2',
         firstLevel: String(c.type2), firstLevelName: TYPE_LABELS[String(c.type2)] || String(c.type2),
@@ -182,13 +183,13 @@ function toDetail(it, meta) {
     }
     const mk = (scope, cityCode, cityName, rows) => ({
       provCode: prov.code, provName: prov.name, scope, cityCode, cityName,
-      ok: rows.length > 0, done: true, fetchedAt: new Date().toISOString().slice(0, 19).replace('T', ' '), rows
+      ok: combosOk === combos.length && rows.length > 0, done: combosOk === combos.length, fetchedAt: new Date().toISOString().slice(0, 19).replace('T', ' '), rows
     });
     fs.writeFileSync(fN, JSON.stringify(mk('nation', '0', '全省', listN)), 'utf8');
     fs.writeFileSync(fL, JSON.stringify(mk('local', '0', '全省', listL)), 'utf8');
     saveShards();
     totalItems += provCount;
-    console.log('[prov]', prov.code, prov.name, 'combos', combos.length, 'items', provCount, 'total', totalItems, 'elapsed', Math.round((Date.now() - t0) / 1000) + 's');
+    console.log('[prov]', prov.code, prov.name, 'combos', combosOk + '/' + combos.length, 'items', provCount, 'total', totalItems, 'elapsed', Math.round((Date.now() - t0) / 1000) + 's');
   }
   saveShards();
   // 完整度校验：31 省都有完成标记才写入 DONE（供 CI 判断是否发布本次数据）

@@ -45,6 +45,14 @@ def make_client():
 CLIENT = None
 
 
+def write_json(path, obj, **kw):
+    """原子写入 JSON：先写 .tmp 再替换，避免中断时留下半个文件。"""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fp:
+        json.dump(obj, fp, ensure_ascii=False, **kw)
+    os.replace(tmp, path)
+
+
 def call(path, data=None, retries=3):
     """带重试的 POST。behaviorId 形如 16位大写字母数字-YYYYmmddHHMMSS，前端每次请求随机生成。"""
     global CLIENT
@@ -75,7 +83,7 @@ def fetch_meta(raw):
     if idx.get("code") != "0000":
         raise SystemExit(f"indexData 失败: {idx}")
     levels = idx["data"]["levelList"]
-    json.dump(levels, open(f"{raw}/levels.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    write_json(f"{raw}/levels.json", levels, indent=1)
 
     provs = idx["data"]["provinceList"]
 
@@ -92,7 +100,7 @@ def fetch_meta(raw):
                 "cities": [{"cityCode": c["cityCode"], "cityName": c["cityName"]} for c in cl],
             }
     ordered = [out[p["provCode"]] for p in provs]
-    json.dump(ordered, open(f"{raw}/provinces_cities.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    write_json(f"{raw}/provinces_cities.json", ordered, indent=1)
     print(f"[meta] provinces={len(ordered)} cities={sum(len(x['cities']) for x in ordered)}", flush=True)
     return levels, ordered
 
@@ -134,9 +142,7 @@ def crawl_lists(raw, levels, provinces, workers=6):
         ok = all(x["code"] in ("0000", "0001") for x in rows)
         out = {"provCode": pc, "provName": pn, "scope": scope, "cityCode": cc, "cityName": cn,
                "ok": ok, "fetchedAt": time.strftime("%Y-%m-%d %H:%M:%S"), "rows": rows}
-        tmp = path + ".tmp"
-        json.dump(out, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
-        os.replace(tmp, path)
+        write_json(path, out)
         return path, "done", sum(len(x["list"]) for x in rows)
 
     print(f"[lists] tasks={len(tasks)}", flush=True)
@@ -220,10 +226,7 @@ def crawl_details(raw, workers=6):
 
     def flush():
         for k in list(shards.keys()):
-            tmp = f"{raw}/details/{k}.json.tmp"
-            with open(tmp, "w", encoding="utf-8") as fp:
-                json.dump(shards[k], fp, ensure_ascii=False)
-            os.replace(tmp, f"{raw}/details/{k}.json")
+            write_json(f"{raw}/details/{k}.json", shards[k])
 
     stats = {"ok": 0, "miss": 0}
     t0, last_flush, done, dirty = time.time(), time.time(), 0, False
