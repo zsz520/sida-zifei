@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: crawl-tariff
@@ -68,6 +69,19 @@ jobs:
           if [ -f raw_cm/DONE ]; then python scripts/build_data.py raw_cm docs/data cm; fi
           if [ -f raw_ct/DONE ]; then python scripts/build_data.py raw_ct docs/data ct; fi
           if [ -f raw_gb/DONE ]; then python scripts/build_data.py raw_gb docs/data gb; fi
+
+      - name: 推送新增资费邮件（重庆 / 全国）
+        continue-on-error: true
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ vars.MAIL_TO || secrets.MAIL_TO }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python scripts/notify_new.py --data docs/data --git-ref HEAD --out notify_preview.html
 
       - name: 提交数据更新
         run: |

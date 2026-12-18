@@ -32,6 +32,7 @@
 - 每天 **北京时间 09:00** 自动重新抓取、重建站点数据并提交变更。
 - 联通抓取不完整（目录请求失败或详情缺失超过 0.5%）时任务失败；移动 / 电信 / 广电需要全部省份成功才打完成标记（`DONE`），未完成时不覆盖已发布数据。
 - 构建时对比上一次在售目录与本次在售目录：消失的资费写入该运营商的 `archive.json`，详情从旧分片中找回；重新上架的资费移回在售目录。
+- **新增资费推送**：每次构建后对比上一次在售目录，若「重庆」本省资费或「全国」资费有新增，自动发送汇总邮件；配置 `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `MAIL_TO`（仓库 Secrets，`MAIL_TO` 也可放在 Variables）后直接发信，未配置 SMTP 时自动创建一条 GitHub Issue 由 GitHub 邮件通知兜底。
 
 ## 目录结构
 
@@ -45,6 +46,7 @@
 │  ├─ crawl_gb.js                # 中国广电：直连接口抓取（请求签名 / RSA 加解密 / 停售归档源）
 │  ├─ build_ct_raw.py            # 中国电信原始 JSON → 标准 raw 结构（解析 HTML 细节）
 │  ├─ build_data.py              # raw/ → docs/data/{运营商}/，并生成全局 meta.json
+│  ├─ notify_new.py              # 新增资费推送（重庆 / 全国，SMTP 邮件 + GitHub Issue 兜底）
 │  ├─ ctcc_provinces.json        # 中国电信省份代码表
 │  └─ package.json               # Node 抓取依赖（puppeteer-core）
 ├─ docs/                         # 纯静态站点（无第三方依赖）
