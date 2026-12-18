@@ -30,6 +30,7 @@
     globalMeta: null,
     operators: [],
     op: 'cu',
+    gen: 0,                  // 运营商代际，切换运营商时自增，用于丢弃过期的异步结果
     meta: null,
     provByCode: {},
     provIndex: {},           // provCode -> bit index
@@ -404,48 +405,57 @@
    * 数据加载
    * ===================================================================== */
   async function loadRecent() {
-    if (!S.recentItems) {
-      const d = await getJSON(D() + 'recent.json');
-      S.recentItems = d.rows.map(viewFromAggRow);
-    }
-    return S.recentItems;
+    if (S.recentItems) return S.recentItems;
+    const op = S.op;
+    const d = await getJSON('data/' + op + '/recent.json');
+    const rows = d.rows.map(viewFromAggRow);
+    if (op === S.op) S.recentItems = rows;
+    return rows;
   }
   async function loadFree() {
-    if (!S.freeItems) {
-      const d = await getJSON(D() + 'free.json');
-      S.freeItems = d.rows.map(viewFromAggRow);
-    }
-    return S.freeItems;
+    if (S.freeItems) return S.freeItems;
+    const op = S.op;
+    const d = await getJSON('data/' + op + '/free.json');
+    const rows = d.rows.map(viewFromAggRow);
+    if (op === S.op) S.freeItems = rows;
+    return rows;
   }
   async function loadCatalog() {
     if (S.allItems) return S.allItems;
-    const d = await getJSON(D() + 'catalog.json');
-    S.allItems = d.rows.map(viewFromAggRow);
-    return S.allItems;
+    const op = S.op;
+    const d = await getJSON('data/' + op + '/catalog.json');
+    const rows = d.rows.map(viewFromAggRow);
+    if (op === S.op) S.allItems = rows;
+    return rows;
   }
   async function loadArchive() {
-    if (!S.archiveItems) {
-      try {
-        const d = await getJSON(D() + 'archive.json');
-        S.archiveItems = (d.rows || []).map(viewFromArchiveRow);
-      } catch (e) {
-        S.archiveItems = [];
-      }
+    if (S.archiveItems) return S.archiveItems;
+    const op = S.op;
+    let rows = [];
+    try {
+      const d = await getJSON('data/' + op + '/archive.json');
+      rows = (d.rows || []).map(viewFromArchiveRow);
+    } catch (e) {
+      rows = [];
     }
-    return S.archiveItems;
+    if (op === S.op) S.archiveItems = rows;
+    return rows;
   }
   async function loadNation() {
-    if (!S.nationRows) {
-      const d = await getJSON(D() + 'nation.json');
-      S.nationRows = d.rows.map(viewFromNationRow);
-    }
-    return S.nationRows;
+    if (S.nationRows) return S.nationRows;
+    const op = S.op;
+    const d = await getJSON('data/' + op + '/nation.json');
+    const rows = d.rows.map(viewFromNationRow);
+    if (op === S.op) S.nationRows = rows;
+    return rows;
   }
   async function loadProv(code) {
-    if (!S.provRows[code]) {
-      S.provRows[code] = getJSON(D() + 'p/' + code + '.json').then((d) => d.rows.map(viewFromLocalRow));
+    const op = S.op;
+    const key = op + ':' + code;
+    if (!S.provRows[key]) {
+      S.provRows[key] = getJSON('data/' + op + '/p/' + code + '.json').then((d) => d.rows.map(viewFromLocalRow));
     }
-    return S.provRows[code];
+    return S.provRows[key];
   }
 
   /* =====================================================================
@@ -532,8 +542,10 @@
    * Tab: 最新上线
    * ===================================================================== */
   async function renderRecent() {
+    const gen = S.gen;
     const st = S.recentState;
     const items = await loadRecent();
+    if (gen !== S.gen) return;
     const cutoff = S.cutoff[st.days];
     let arr = items.filter((v) => {
       if (v.start && v.start < cutoff) return false;
@@ -554,8 +566,10 @@
    * Tab: 0元资费
    * ===================================================================== */
   async function renderFree() {
+    const gen = S.gen;
     const st = S.freeState;
     const items = await loadFree();
+    if (gen !== S.gen) return;
     let arr = items.filter((v) => {
       if (st.newOnly && !isNewStart(v.start)) return false;
       if (st.prov && !maskHas(v.mask, S.provIndex[st.prov])) return false;
@@ -645,6 +659,7 @@
   }
 
   async function renderRegion() {
+    const gen = S.gen;
     const st = S.regionState;
     const p = S.provByCode[st.prov];
     let rows;
@@ -655,6 +670,7 @@
     } else {
       rows = await loadProv(st.prov);
     }
+    if (gen !== S.gen || st !== S.regionState) return;
     let arr = rows.filter((v) => {
       if (st.fl && v.fl !== st.fl) return false;
       if (st.sl && v.sl !== st.sl) return false;
@@ -678,18 +694,21 @@
    * ===================================================================== */
   async function ensureCatalog() {
     if (S.allItems) return S.allItems;
-    $('#cat-info').textContent = '正在加载全量目录…';
+    const gen = S.gen;
+    if (gen === S.gen) $('#cat-info').textContent = '正在加载全量目录…';
     try {
       return await loadCatalog();
     } catch (e) {
-      $('#cat-info').textContent = '目录加载失败：' + e.message;
+      if (gen === S.gen) $('#cat-info').textContent = '目录加载失败：' + e.message;
       throw e;
     }
   }
   async function renderCatalog() {
+    const gen = S.gen;
     const st = S.catState;
     let items;
     try { items = await ensureCatalog(); } catch (e) { return; }
+    if (gen !== S.gen || st !== S.catState) return;
     let arr = items.filter((v) => {
       if (st.prov && !maskHas(v.mask, S.provIndex[st.prov])) return false;
       if (!hasFl(v, st.fl)) return false;
@@ -708,8 +727,10 @@
    * Tab: 已下架归档
    * ===================================================================== */
   async function renderArchive() {
+    const gen = S.gen;
     const st = S.archiveState;
     const items = await loadArchive();
+    if (gen !== S.gen) return;
     let arr = items.filter((v) => {
       if (st.prov && !maskHas(v.mask, S.provIndex[st.prov])) return false;
       if (!hasFl(v, st.fl)) return false;
@@ -1021,6 +1042,7 @@
   async function applyOperator(opCode, initial) {
     if (!initial && S.op === opCode && S.meta) return;
     S.op = opCode;
+    const gen = ++S.gen;
     document.body.dataset.op = opCode;
     try { localStorage.setItem('zf_op', opCode); } catch (e) { /* ignore */ }
     const gop = S.operators.find((o) => o.c === opCode) || { c: opCode, n: opCode, available: false };
@@ -1035,9 +1057,10 @@
     try {
       meta = await getJSON(D() + 'meta.json');
     } catch (e) {
-      $('#stats').textContent = '数据加载失败：' + e.message;
+      if (gen === S.gen) $('#stats').textContent = '数据加载失败：' + e.message;
       return;
     }
+    if (gen !== S.gen) return;   // 加载期间用户又切换了运营商，丢弃本次结果
     S.meta = meta;
     S.dataDate = meta.dataDate;
     S.provByCode = {}; S.provIndex = {}; S.flName = {}; S.slName = {}; S.catFull = {};
